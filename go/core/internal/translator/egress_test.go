@@ -61,6 +61,14 @@ func TestEgressPolicyHTTPCredentials(t *testing.T) {
 	require.Equal(t, []egress.Credential{{Origin: "http://tickets.example.com:8080", Header: "authorization", Prefix: "Bearer ", URI: "ate-secret://k8s.io/default/test/ticket-auth/token"}}, access.Credentials)
 }
 
+func TestEgressPolicyAllowAllHosts(t *testing.T) {
+	policy, _ := egressPolicy()
+	policy.Spec.Destinations = []v1alpha3.EgressDestination{{Origin: "https://*"}, {Origin: "http://*"}}
+	resolution := translator.CompileEgressPolicies(krt.TestingDummyContext{}, mockCollections(t, policy), "test", []corev1.LocalObjectReference{{Name: policy.Name}})
+	require.Empty(t, resolution.Issues)
+	require.Equal(t, []string{"http://*:80", "https://*:443"}, resolution.Access.Destinations)
+}
+
 func TestAgentEgressPoliciesDoNotChangeRuntimeAcrossHarnesses(t *testing.T) {
 	for _, kind := range []string{"kagent", "codex", "claude", "byo"} {
 		t.Run(kind, func(t *testing.T) {

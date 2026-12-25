@@ -35,16 +35,20 @@ func Origin(u *url.URL) string {
 
 // ParseOrigin validates an HTTP(S) DNS origin and makes its port explicit.
 // Wildcards replace one leftmost label and cannot cover an entire top-level domain.
+// The bare host "*" matches every hostname on the origin's port.
 func ParseOrigin(raw string) (*url.URL, error) {
 	u, err := url.Parse(raw)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.User != nil || u.Hostname() == "" || u.Path != "" || u.ForceQuery || u.RawQuery != "" || strings.Contains(raw, "#") || strings.HasSuffix(u.Host, ":") {
 		return nil, fmt.Errorf("invalid egress origin %q: expected scheme, DNS hostname and optional port", raw)
 	}
-	host := strings.TrimSuffix(strings.ToLower(u.Hostname()), ".")
-	dns := strings.TrimPrefix(host, "*.")
-	_, ipErr := netip.ParseAddr(dns)
-	if ipErr == nil || len(validation.IsDNS1123Subdomain(dns)) != 0 || (strings.HasPrefix(host, "*.") && !strings.Contains(dns, ".")) {
-		return nil, fmt.Errorf("invalid egress origin %q: expected a DNS name or leftmost-label wildcard", raw)
+	rawHost := strings.ToLower(u.Hostname())
+	host := strings.TrimSuffix(rawHost, ".")
+	if rawHost != "*" {
+		dns := strings.TrimPrefix(host, "*.")
+		_, ipErr := netip.ParseAddr(dns)
+		if ipErr == nil || len(validation.IsDNS1123Subdomain(dns)) != 0 || (strings.HasPrefix(host, "*.") && !strings.Contains(dns, ".")) {
+			return nil, fmt.Errorf("invalid egress origin %q: expected a DNS name, leftmost-label wildcard or *", raw)
+		}
 	}
 	portText := u.Port()
 	if portText == "" {

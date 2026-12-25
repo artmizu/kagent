@@ -47,8 +47,9 @@ HTTPS and 80 for HTTP. Every path on that origin is allowed. URL paths, queries,
 fragments, user information, IP addresses, and non-HTTP protocols are rejected.
 A wildcard replaces exactly one leftmost label: `https://*.example.com`
 allows `api.example.com`, but neither `example.com` nor `a.b.example.com`.
-`*` and `*.com` are not accepted. Redirects and downloads from other origins
-require their own grants. A registry grant is not a guarantee that every
+`*.com` is not accepted. The bare host `*` allows every hostname on the
+scheme's default port: `https://*` grants port 443 and `http://*` grants port
+80. Redirects and downloads from other origins require their own grants. A registry grant is not a guarantee that every
 package's install script or release download can reach its dependencies.
 
 For a standalone sandbox, select the policy on its template:

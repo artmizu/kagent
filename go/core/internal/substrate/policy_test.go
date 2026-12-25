@@ -50,6 +50,16 @@ func TestActorPolicyKeepsCredentialsOnExactOrigin(t *testing.T) {
 	require.Equal(t, []int32{8443}, policy.Rules[3].GetHttps().GetPorts().GetNumbers())
 }
 
+func TestActorPolicyAllowsAllHosts(t *testing.T) {
+	policy, err := ActorEgressPolicy("team", []string{"https://*", "http://*"}, nil, testControlPlaneURL)
+	require.NoError(t, err)
+	require.Len(t, policy.Rules, 2)
+	require.Equal(t, []string{"*"}, policy.Rules[0].GetHttp().GetHostnames())
+	require.Equal(t, []int32{80}, policy.Rules[0].GetHttp().GetPorts().GetNumbers())
+	require.Equal(t, []string{"*"}, policy.Rules[1].GetHttps().GetHostnames())
+	require.Equal(t, []int32{443}, policy.Rules[1].GetHttps().GetPorts().GetNumbers())
+}
+
 type compilerFunc func(context.Context, egresspolicy.Input, *ateapipb.EgressPolicy) error
 
 func (f compilerFunc) Compile(ctx context.Context, input egresspolicy.Input, policy *ateapipb.EgressPolicy) error {
