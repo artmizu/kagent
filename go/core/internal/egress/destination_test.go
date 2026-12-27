@@ -21,7 +21,21 @@ func TestCanonicalAccess(t *testing.T) {
 	require.ErrorContains(t, err, "cannot combine caller-token passthrough with gateway credentials")
 	_, err = CanonicalAccess([]string{credential.Origin}, []Credential{credential}, []egresspolicy.GatewayTarget{{Origin: "https://api.example.com:8443", Header: "authorization"}, {Origin: "http://api.example.com:443", Header: "authorization"}})
 	require.NoError(t, err, "caller tokens on different origins do not conflict")
-	for _, raw := range []string{"https://*", "https://*.com", "https://foo.*.com", "https://192.0.2.1", "https://[::1]", "https://user@api.example.com", "https://api.example.com/", "https://api.example.com?", "https://api.example.com#", "https://api.example.com:", "https://api.example.com:0", "https://api.example.com:65536", "ftp://api.example.com"} {
+	for _, tt := range []struct {
+		raw, host, port string
+	}{
+		{"https://*", "*", "443"},
+		{"http://*", "*", "80"},
+		{"https://*:8443", "*", "8443"},
+	} {
+		t.Run(tt.raw, func(t *testing.T) {
+			u, err := ParseOrigin(tt.raw)
+			require.NoError(t, err)
+			require.Equal(t, tt.host, u.Hostname())
+			require.Equal(t, tt.port, u.Port())
+		})
+	}
+	for _, raw := range []string{"https://**", "https://*.*", "https://*.com", "https://foo.*.com", "https://a.*.com", "https://192.0.2.1", "https://[::1]", "https://user@api.example.com", "https://api.example.com/", "https://api.example.com?", "https://api.example.com#", "https://api.example.com:", "https://api.example.com:0", "https://api.example.com:65536", "ftp://api.example.com"} {
 		t.Run(raw, func(t *testing.T) {
 			_, err := ParseOrigin(raw)
 			require.Error(t, err)

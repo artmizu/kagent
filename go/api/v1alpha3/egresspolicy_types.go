@@ -27,10 +27,11 @@ type EgressPolicySpec struct {
 // +kubebuilder:validation:XValidation:rule="!(has(self.authentication) && has(self.rules))",message="set rules or the deprecated authentication, not both"
 type EgressDestination struct {
 	// Origin is a scheme, DNS hostname, and optional port. A wildcard replaces
-	// exactly one leftmost DNS label, for example https://*.example.com.
+	// exactly one leftmost DNS label, for example https://*.example.com. The
+	// bare host "*" allows every hostname on the origin's port.
 	// +required
 	// +kubebuilder:validation:MaxLength=270
-	// +kubebuilder:validation:Pattern=`^https?://(\*\.([a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?\.)+|([a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?\.)*)[a-z]([-a-z0-9]{0,61}[a-z0-9])?(:([1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5]))?$`
+	// +kubebuilder:validation:Pattern=`^https?://(\*|(\*\.([a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?\.)+|([a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?\.)*)[a-z]([-a-z0-9]{0,61}[a-z0-9])?)(:([1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5]))?$`
 	Origin string `json:"origin"`
 	// Authentication is a single rule.
 	//

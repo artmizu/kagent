@@ -108,6 +108,14 @@ func TestEgressPolicyMultipleCredentials(t *testing.T) {
 	})
 }
 
+func TestEgressPolicyAllowAllHosts(t *testing.T) {
+	policy, secret := egressPolicy()
+	policy.Spec.Destinations = []v1alpha3.EgressDestination{{Origin: "https://*"}, {Origin: "http://*"}}
+	resolution := translator.CompileEgressPolicies(krt.TestingDummyContext{}, mockCollections(t, policy, secret), "test", []v1alpha3.EgressPolicyReference{{Name: policy.Name}})
+	require.Empty(t, resolution.Issues)
+	require.Equal(t, []string{"http://*:80", "https://*:443"}, resolution.Access.Destinations)
+}
+
 func TestAgentEgressPoliciesDoNotChangeRuntimeAcrossHarnesses(t *testing.T) {
 	for _, kind := range []string{"kagent", "codex", "claude", "byo"} {
 		t.Run(kind, func(t *testing.T) {
