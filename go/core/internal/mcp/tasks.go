@@ -51,7 +51,24 @@ type getTaskResult struct {
 	taskFields
 	ResultType    string              `json:"resultType"`
 	InputRequests mcp.InputRequestMap `json:"inputRequests,omitempty"`
-	Result        *mcp.CallToolResult `json:"result,omitempty"`
+	Result        *taskCallToolResult `json:"result,omitempty"`
+}
+
+type taskCallToolResult struct {
+	*mcp.CallToolResult
+}
+
+func (r *taskCallToolResult) MarshalJSON() ([]byte, error) {
+	raw, err := json.Marshal(r.CallToolResult)
+	if err != nil {
+		return nil, err
+	}
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &fields); err != nil {
+		return nil, err
+	}
+	fields["resultType"] = json.RawMessage(`"complete"`)
+	return json.Marshal(fields)
 }
 
 type updateTaskParams struct {
@@ -308,7 +325,8 @@ func detailedTask(id string, task *a2atype.Task) *getTaskResult {
 	}
 	switch task.Status.State {
 	case a2atype.TaskStateCompleted, a2atype.TaskStateFailed, a2atype.TaskStateRejected, a2atype.TaskStateAuthRequired:
-		result.Result, _ = invocationResult(task, taskText(task))
+		call, _ := invocationResult(task, taskText(task))
+		result.Result = &taskCallToolResult{CallToolResult: call}
 	}
 	return result
 }

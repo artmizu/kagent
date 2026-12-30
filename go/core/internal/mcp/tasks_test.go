@@ -102,6 +102,27 @@ func TestDetailedTaskIncludesInvocationOutput(t *testing.T) {
 	}
 }
 
+func TestDetailedTaskMarksCompletedResultComplete(t *testing.T) {
+	now := time.Now().UTC()
+	task := &a2atype.Task{
+		ID: testTaskID, ContextID: testSessionID,
+		Status: a2atype.TaskStatus{State: a2atype.TaskStateCompleted, Timestamp: &now},
+	}
+
+	encoded, err := json.Marshal(detailedTask("task-ref", task))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var result map[string]any
+	if err := json.Unmarshal(encoded, &result); err != nil {
+		t.Fatal(err)
+	}
+	nested, ok := result["result"].(map[string]any)
+	if !ok || nested["resultType"] != "complete" {
+		t.Fatalf("completed task result = %s", encoded)
+	}
+}
+
 func TestTaskUpdateContinuesA2ATask(t *testing.T) {
 	message := a2atype.NewMessage(a2atype.MessageRoleAgent, a2atype.NewTextPart("Which database?"))
 	gateway := &fakeGateway{task: &a2atype.Task{
